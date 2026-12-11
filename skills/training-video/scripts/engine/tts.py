@@ -108,8 +108,8 @@ class Narrator:
         def work(t):
             out[t] = self.narrate(t)
             done[0] += 1
-            if done[0] % 5 == 0 or done[0] == len(texts):
-                self.log(f"  narration {done[0]}/{len(texts)}")
+            if done[0] == len(texts):
+                self.log(f"  narration ready ({len(texts)} clips)")
 
         with ThreadPoolExecutor(2) as ex:
             list(ex.map(work, texts))

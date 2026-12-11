@@ -90,13 +90,14 @@ Claude is the scriptwriter, director and reviewer. `tv.py` never makes a judgeme
 script says and returns evidence. That split keeps recordings reproducible (the same script records the same video)
 and keeps quality control where it belongs, in the agent that understands the request.
 
-Two reading passes are mandatory before delivery:
+Two reading passes happen before delivery, sized to keep time and tokens low:
 
-1. **Capture review.** After recording, Claude reads sheets of before/after cards, one per step, with the target
-   outlined in red. It checks that the right element was used, that the click produced the expected screen, and
-   that no personal data is visible.
-2. **Video validation.** After rendering, the tool extracts frames from the finished MP4 at the start, the action
-   and the result of every segment, and checks the audio and subtitles. Claude reads every sheet and works through
+1. **Capture review.** After recording, every step whose capture failed or raised a warning gets a before/after
+   card with the target outlined in red, and Claude reads those cards. When every step recorded cleanly there is
+   nothing to read, because the final video is checked next anyway.
+2. **Video validation.** After rendering, the tool extracts frames from the finished MP4 just before and just
+   after every action, plus one frame per slide or pointing step, and checks the audio and subtitles. Claude reads
+   every sheet (a 1-2 minute video fits on two) and works through
    a visual checklist. Anything wrong goes back through the fix loop.
 
 ## Requirements
@@ -248,9 +249,12 @@ Each stage ends with a gate that Claude must satisfy before moving on.
 | 1. Brief | audience, goal, app, logins, test data, what to blur, length, language, deliverables | logins work in `explore` |
 | 2. Explore | screenshots and element lists of every screen in the flow | every screen in the video has been seen |
 | 3. Script | `script.json` written and checked | `check` passes, length fits |
-| 4. Record | every step replayed and captured, review sheets read | no failed steps, every card inspected |
-| 5. Render | narration, composition and encoding | |
+| 4. Record | every step replayed and captured; cards of flagged steps read | no failed steps |
+| 5. Render | narration, composition and parallel encoding | |
 | 6. Validate | frames read back from the MP4, audio and subtitle checks | zero errors, every sheet read |
+
+Stages 4 to 6 run as a single `produce` call. For the 1:18 example video, that call takes about 80 seconds on a
+typical laptop.
 | 7. Guide | optional Markdown guide with annotated screenshots, polished by Claude | |
 | 8. Deliver | file paths, length, what was validated, what could not be shown | |
 
@@ -271,7 +275,7 @@ python tv.py <command> <project-folder> [options]
 | `doctor` | check packages, browsers and the voice service |
 | `voices [--locale xx-XX]` | list narration voices |
 | `new <dir> --title T --url U` | create a project with `config.json`, `script.json` and `brief.md` |
-| `explore <dir> --profile P [--url U] [--steps JSON] [--name N] [--full-page]` | screenshot a page and list its interactive elements with suggested selectors |
+| `explore <dir> --profile P [--url U] [--steps JSON] [--name N] [--full-page]` | screenshot pages and list their interactive elements with suggested selectors; steps with `"snap": "name"` capture several screens in one run |
 | `check <dir>` | validate the script and estimate its length |
 | `record <dir> [--scenes 3,5-7] [--allow-changes] [--strict]` | record the screen scenes and build review sheets |
 | `review <dir>` | rebuild the review sheets |
@@ -375,8 +379,8 @@ the sentences that changed. Word-level timestamps from the voice service drive t
 
 `validate` works on the finished MP4, exactly what a viewer will see:
 
-- **Frames.** For every segment it extracts the start frame and, for actions, the frame just before the action
-  and the frame just after it. Frames are laid out nine per sheet, each labelled with its time, segment, step id,
+- **Frames.** For every action it extracts the frame just before and just after it, and one frame for every slide
+  or pointing step. Frames are laid out twelve per sheet, each labelled with its time, segment, step id,
   moment and narration. Claude reads every sheet.
 - **Audio.** Checks that every narrated segment is actually audible, that the voice level is in range, and that
   there is no clipping or long total silence.
@@ -426,8 +430,9 @@ Details: [skills/training-video/references/privacy.md](skills/training-video/ref
   cases but not all.
 - **Only what a browser can show.** Desktop applications, native dialogs and mobile apps are out of scope. Use
   an image scene with an HTML mockup to explain things that cannot be recorded, such as a text message.
-- **Rendering speed.** A 1080p render takes roughly two to three times the video's length on a typical laptop.
-  Use `--draft` while iterating.
+- **Rendering speed.** Rendering runs in up to four parallel processes, limited by free memory (about 0.7 GB
+  each). On a typical laptop a 1080p video renders in roughly half to three quarters of its length. Set
+  `TRAINING_VIDEO_WORKERS=1` on machines with little free memory.
 - **Fonts.** The renderer uses Segoe UI, Arial or DejaVu Sans, whichever is installed first.
 - **Tested platforms.** Development and the example video were done on Windows 11. macOS and Linux use the same
   code paths except for the browser window (see the macOS notes); report any platform issue through GitHub issues.

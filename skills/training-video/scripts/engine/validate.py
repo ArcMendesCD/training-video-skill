@@ -5,6 +5,7 @@ import math
 import os
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -79,7 +80,7 @@ def clock(t):
     return f"{int(t // 60):02d}:{t % 60:04.1f}"
 
 
-def contact_sheets(items, out_dir, prefix="sheet", cols=3, rows=3, width=600):
+def contact_sheets(items, out_dir, prefix="sheet", cols=3, rows=4, width=600):
     """items: [(image, caption)] -> grid sheets with a two-line caption under each frame."""
     f, fb = font(17), font(18, "bold")
     sheets, per = [], cols * rows
@@ -154,36 +155,42 @@ def _check_subtitles(video, total, add):
     return cues
 
 
+def _marks(s):
+    """Moments worth seeing: just before and just after an action, otherwise one frame once everything is shown."""
+    t0, dur = s["start"], s["duration"]
+    if s.get("action_at"):
+        return [("action", s["action_at"] - 0.15), ("result", min(t0 + dur - 0.1, s["action_at"] + 0.6))]
+    return [("shown", t0 + dur * (0.85 if s["kind"] == "BulletSlide" else 0.6))]
+
+
 def _check_frames(video, timeline, frames_dir, add):
-    items = []
+    jobs = [(s, label, t) for s in timeline for label, t in _marks(s)]
+    with ThreadPoolExecutor(4) as pool:
+        paths = list(pool.map(lambda j: frame_at(video, j[2], os.path.join(frames_dir, f"s{j[0]['n']:03d}_{j[1]}.jpg")),
+                              jobs))
+    items, by_seg = [], {}
+    for (s, label, t), p in zip(jobs, paths):
+        n = s["n"]
+        sid = f" [{s['id']}]" if s.get("id") else ""
+        items.append((p, f"#{n} {clock(t)} {s['kind']}{sid} {s.get('action') or ''} | {label}\n{s['narration'][:70]}"))
+        by_seg.setdefault(n, []).append(p)
+        if not p:
+            add("error", f"seg {n}", f"could not extract the {label} frame")
+            continue
+        a = np.asarray(Image.open(p).convert("L"), dtype=np.float32)
+        if a.mean() < 12:
+            add("error", f"seg {n} ({clock(s['start'])})", f"black frame ({label})")
+        elif a.mean() > 246 and a.std() < 5:
+            add("warning", f"seg {n} ({clock(s['start'])})", f"almost blank screen ({label}); did the page load?")
     for s in timeline:
-        n, t0, dur = s["n"], s["start"], s["duration"]
-        marks = [("start", t0 + min(0.7, dur * 0.3))]
-        if s.get("action_at"):
-            marks += [("action", s["action_at"] - 0.15), ("result", min(t0 + dur - 0.1, s["action_at"] + 0.6))]
-        elif dur > 3:
-            marks.append(("middle", t0 + dur * 0.6))
-        imgs = []
-        for label, t in marks:
-            p = frame_at(video, t, os.path.join(frames_dir, f"s{n:03d}_{label}.jpg"))
-            imgs.append(p)
-            sid = f" [{s['id']}]" if s.get("id") else ""
-            items.append((p, f"#{n} {clock(t)} {s['kind']}{sid} {s.get('action') or ''} | {label}\n{s['narration'][:70]}"))
-            if not p:
-                add("error", f"seg {n}", f"could not extract the {label} frame")
-                continue
-            a = np.asarray(Image.open(p).convert("L"), dtype=np.float32)
-            if a.mean() < 12:
-                add("error", f"seg {n} ({clock(t0)})", f"black frame ({label})")
-            elif a.mean() > 246 and a.std() < 5:
-                add("warning", f"seg {n} ({clock(t0)})", f"almost blank screen ({label}); did the page load?")
-        if s.get("action") in ("click", "type", "select") and s.get("action_at") and len(imgs) == 3 and all(imgs[1:]):
-            a = np.asarray(Image.open(imgs[1]).convert("L"), dtype=np.float32)
-            b = np.asarray(Image.open(imgs[2]).convert("L"), dtype=np.float32)
+        imgs = by_seg.get(s["n"], [])
+        if s.get("action") in ("click", "type", "select") and len(imgs) == 2 and all(imgs):
+            a = np.asarray(Image.open(imgs[0]).convert("L"), dtype=np.float32)
+            b = np.asarray(Image.open(imgs[1]).convert("L"), dtype=np.float32)
             if a.shape == b.shape and np.mean(np.abs(a - b)) < 0.6:
-                add("info", f"seg {n} [{s.get('id')}]", f"{s['action']} without a visible change on screen; check it")
-        if s["kind"] == "ScreenStep" and dur > 30:
-            add("warning", f"seg {n} [{s.get('id')}]", f"long step ({dur:.0f}s) on one screen; split the narration")
+                add("info", f"seg {s['n']} [{s.get('id')}]", f"{s['action']} without a visible change on screen; check it")
+        if s["kind"] == "ScreenStep" and s["duration"] > 30:
+            add("warning", f"seg {s['n']} [{s.get('id')}]", f"long step ({s['duration']:.0f}s) on one screen; split the narration")
     return items
 
 

@@ -409,7 +409,7 @@ def save_elements(page, path_md):
             state.append(f"options={e['options']}")
         lines.append(f"- [{e['id']}] {kind} \"{e['text']}\" -> `{selectors.get(str(e['id']), '')}`"
                      + (f" ({', '.join(state)})" if state else ""))
-    lines += ["", "## Page text (start)", "", "```", B.page_text(page, 4000), "```"]
+    lines += ["", "## Page text (start)", "", "```", B.page_text(page, 1500), "```"]
     with open(path_md, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     write_json(path_md[:-3] + ".json", {"url": page.url, "modal": modal, "elements": els, "selectors": selectors})

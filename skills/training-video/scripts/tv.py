@@ -174,8 +174,19 @@ def cmd_explore(a):
     project = _project(a.project)
     out = project.path("explore")
     os.makedirs(out, exist_ok=True)
-    n = len([f for f in os.listdir(out) if f.endswith(".md")]) + 1
-    name = f"{n:02d}_{re.sub(r'[^0-9a-zA-Z]+', '_', a.name or a.profile or 'page')[:40]}"
+    rules = privacy_rules(project.cfg)
+    saved = []
+
+    def capture(page, label):
+        n = len([f for f in os.listdir(out) if f.endswith(".md")]) + 1
+        name = f"{n:02d}_{re.sub(r'[^0-9a-zA-Z]+', '_', label)[:40]}"
+        shot(page, os.path.join(out, name + ".jpg"), rules, 80)
+        if a.full_page:
+            apply_privacy(page, rules)
+            page.screenshot(path=os.path.join(out, name + "_full.jpg"), full_page=True, type="jpeg", quality=70)
+        els = save_elements(page, os.path.join(out, name + ".md"))
+        saved.append(f"  explore/{name}.jpg + .md ({len(els)} elements)")
+
     steps = []
     if a.steps:
         if os.path.exists(a.steps):
@@ -220,16 +231,13 @@ def cmd_explore(a):
                 B.settle(page, 0.7)
                 run_waits(page, s.get("after"), project.vars, project.log)
                 page = B.newest_page(ctx, page)
-            rules = privacy_rules(project.cfg)
-            img = shot(page, os.path.join(out, name + ".jpg"), rules, 80)
-            if a.full_page:
-                apply_privacy(page, rules)
-                page.screenshot(path=os.path.join(out, name + "_full.jpg"), full_page=True, type="jpeg", quality=70)
-            els = save_elements(page, os.path.join(out, name + ".md"))
+                if s.get("snap"):
+                    capture(page, s["snap"] if isinstance(s["snap"], str) else f"step{i + 1}")
+            capture(page, a.name or a.profile or "page")
             sessions.save_state(a.profile)
         finally:
             sessions.close()
-    print(f"Screenshot: {img}\nElements ({len(els)}): {os.path.join(out, name + '.md')}")
+    print("Saved:\n" + "\n".join(saved))
 
 
 def cmd_check(a):
@@ -261,24 +269,28 @@ def cmd_record(a):
         recorder = Recorder(project, _height(project) / 720)
         captures, status = recorder.record(pw, script, _scene_set(a.scenes),
                                            a.allow_changes or bool(project.cfg.get("allow_changes")))
-    sheets = review_sheets(script, captures, status, project.path("review"))
-    failed = [k for k, v in status.items() if v["status"] == "failed"]
-    warned = [k for k, v in status.items() if v["status"] == "warning"]
-    print(f"\nRecording done: {len(captures)} steps, {len(failed)} failed, {len(warned)} with warnings")
-    if failed:
-        print("Failed: " + ", ".join(failed))
-    print(f"Review: {project.path('review', 'report.md')}\nSheets: " + " ".join(sheets))
-    if failed and a.strict:
+    _print_review(project, script, captures, status)
+    if a.strict and any(v["status"] == "failed" for v in status.values()):
         sys.exit(2)
+
+
+def _print_review(project, script, captures, status):
+    from engine.recorder import review_sheets
+    _, attention = review_sheets(script, captures, status, project.path("review"))
+    flagged = {k: v for k, v in status.items() if v["status"] != "ok"}
+    print(f"\nRecorded {len(captures)} steps: {len(flagged)} need attention")
+    for sid, st in flagged.items():
+        print(f"  {st['status'].upper():8} {sid}: {'; '.join(st['messages'])[:160]}")
+    if attention:
+        print("Read: " + " ".join(project.short(p) for p in attention))
+    print(f"(project folder: {project.dir})")
 
 
 def cmd_review(a):
     from engine.common import read_json
-    from engine.recorder import review_sheets
     project = _project(a.project)
     rec = read_json(project.path("recording.json"), {}) or {}
-    sheets = review_sheets(_script(project), rec.get("captures") or {}, rec.get("status") or {}, project.path("review"))
-    print("Sheets: " + " ".join(sheets))
+    _print_review(project, _script(project), rec.get("captures") or {}, rec.get("status") or {})
 
 
 def _narrations(script):
@@ -365,17 +377,19 @@ def cmd_render(a):
     frame_at(mp4, 1.6, project.path("out", name + " - cover.jpg"), 1280)
     for tmp in (raw, narration):
         os.remove(tmp)
-    project.log(f"Done: {mp4} ({total / 60:.1f} min)")
-    print(f"\nVideo: {mp4}\nSubtitles: {srt}\nNext: tv.py validate \"{project.dir}\"")
+    project.log(f"Done: {project.short(mp4)} ({total / 60:.1f} min)")
 
 
 def cmd_validate(a):
     from engine.validate import validate
     project = _project(a.project)
     report = validate(project.dir, a.video or _latest_video(project), project.log)
-    with open(project.path("validation", "report.md"), encoding="utf-8") as f:
-        print(f.read())
-    print(f"\nRead EVERY sheet listed above before delivering. Automatic score: {report['score']}/100")
+    info = report["info"]
+    print(f"\nScore {report['score']}/100 | {(info['duration'] or 0) / 60:.1f} min | {info['width']}x{info['height']} | "
+          f"audio: {'yes' if info['audio'] else 'NO'}")
+    for i in report["issues"]:
+        print(f"  {i['level'].upper():8} {i['where']}: {i['message']}")
+    print("Read every sheet: " + " ".join(project.short(s) for s in report["sheets"]))
 
 
 def cmd_frames(a):

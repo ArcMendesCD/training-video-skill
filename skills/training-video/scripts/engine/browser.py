@@ -394,7 +394,8 @@ def wait_stable(page, timeout=2.5):
 
 
 def settle(page, extra=0.7):
-    for state, timeout in (("domcontentloaded", 8000), ("networkidle", 6000)):
+    # pages that poll or keep sockets open never reach networkidle, so do not wait long for it
+    for state, timeout in (("domcontentloaded", 8000), ("networkidle", 2000)):
         try:
             page.wait_for_load_state(state, timeout=timeout)
         except Exception:

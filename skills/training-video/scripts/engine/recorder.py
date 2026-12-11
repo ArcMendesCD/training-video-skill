@@ -377,16 +377,21 @@ def review_sheets(script, captures, status, out_dir, per_sheet=6):
             for k, ln in enumerate(wrap(step.get("narration") or "", f_txt, cw - 16)[:3]):
                 d.text((8, 282 + k * 19), ln, font=f_txt, fill=(20, 20, 20))
             card.save(os.path.join(out_dir, re.sub(r"\W+", "_", sid) + ".jpg"), quality=85)
-            cards.append(card)
-    sheets = []
-    for k in range(0, len(cards), per_sheet):
-        group = cards[k:k + per_sheet]
-        sheet = Image.new("RGB", (cw * 2 + 30, math.ceil(len(group) / 2) * (ch + 10) + 10), (200, 205, 215))
-        for i, c in enumerate(group):
-            sheet.paste(c, (10 + (i % 2) * (cw + 10), 10 + (i // 2) * (ch + 10)))
-        path = os.path.join(out_dir, f"sheet_{k // per_sheet + 1:02d}.jpg")
-        sheet.save(path, quality=82)
-        sheets.append(path)
+            cards.append((card, st != "ok"))
+
+    def save(group, prefix):
+        paths = []
+        for k in range(0, len(group), per_sheet):
+            chunk = group[k:k + per_sheet]
+            sheet = Image.new("RGB", (cw * 2 + 30, math.ceil(len(chunk) / 2) * (ch + 10) + 10), (200, 205, 215))
+            for i, c in enumerate(chunk):
+                sheet.paste(c, (10 + (i % 2) * (cw + 10), 10 + (i // 2) * (ch + 10)))
+            paths.append(os.path.join(out_dir, f"{prefix}_{k // per_sheet + 1:02d}.jpg"))
+            sheet.save(paths[-1], quality=82)
+        return paths
+
+    sheets = save([c for c, _ in cards], "sheet")
+    attention = save([c for c, flagged in cards if flagged], "attention")
     lines = ["# Capture review", "", "| step | scene | action | status | notes |", "|---|---|---|---|---|"]
     for si, scene in enumerate(script["scenes"]):
         for pi, step in enumerate(scene.get("steps") or []):
@@ -394,7 +399,8 @@ def review_sheets(script, captures, status, out_dir, per_sheet=6):
             st = status.get(sid) or {}
             lines.append(f"| {sid} | {si} | {(captures.get(sid) or {}).get('action', '-')} | "
                          f"{st.get('status', 'not recorded')} | {'; '.join(st.get('messages') or [])[:200]} |")
-    lines += ["", "Sheets: " + ", ".join(os.path.basename(s) for s in sheets)]
+    lines += ["", "Steps that need attention: " + (", ".join(os.path.basename(s) for s in attention) or "none"),
+              "All steps: " + ", ".join(os.path.basename(s) for s in sheets)]
     with open(os.path.join(out_dir, "report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
-    return sheets
+    return sheets, attention

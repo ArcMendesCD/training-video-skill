@@ -4,7 +4,8 @@ There are two reading passes. Both are mandatory.
 
 ## 1. After `record`: `review/`
 - `report.md`: one row per step with status `ok`, `warning` or `failed` and the reason.
-- `sheet_NN.jpg`: six cards per sheet. Each card shows a colored bar (green ok, orange warning, red failed), the
+- `attention_NN.jpg`: cards of the steps that failed or warned; these are the ones to read. `sheet_NN.jpg` has
+  every step, for a closer look when needed. Six cards per sheet. Each card shows a colored bar (green ok, orange warning, red failed), the
   **before** screen with the target outlined in red, the **after** screen, the target used and the narration.
 - Larger single cards are in `review/<id>.jpg`, and the raw screenshots are in `capture/`.
 
@@ -25,9 +26,9 @@ The command reads the final MP4, not the captures. It extracts frames at the key
 analyses the audio track and the subtitles.
 
 - `validation/report.md`: automatic score, issues (`ERROR`, `WARNING`, `INFO`), list of sheets and the checklist.
-- `validation/sheet_NN.jpg`: nine frames per sheet. Each caption reads
-  `#segment time Kind [id] action | moment` followed by the start of the narration. Moments: `start`, `action`
-  (just before the click or typing), `result` (just after), `middle` (slides and images).
+- `validation/sheet_NN.jpg`: twelve frames per sheet. Each caption reads
+  `#segment time Kind [id] action | moment` followed by the start of the narration. Moments: `action`
+  (just before the click or typing), `result` (just after), `shown` (slides, images and pointing steps).
 - `validation/frames/`: the individual frames. For a close look: `frames <dir> --from 61 --to 66`.
 
 Automatic checks: MP4 duration against the timeline, audio track present, audible narration in every segment,

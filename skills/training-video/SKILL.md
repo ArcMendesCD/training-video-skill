@@ -8,109 +8,94 @@ license: Complete terms in LICENSE.txt
 
 You are the scriptwriter, director and reviewer. The `tv.py` CLI is the crew: it drives a real browser exactly as
 your script says, captures every step, narrates, renders the video and hands back **images for you to inspect**.
-Nothing reaches the user until you have read the review sheets and the validation sheets yourself.
+Nothing reaches the user until you have looked at the frames that matter.
 
 ## The CLI
 
-`tv.py` lives in `scripts/` inside this skill's folder (the base path is shown when the skill loads). Always call it
-with its absolute path, in quotes:
+`tv.py` lives in `scripts/` inside this skill's folder (the base path is shown when the skill loads). Call it with
+its absolute path, in quotes, and the project folder:
 
 ```bash
 python "<skill-folder>/scripts/tv.py" <command> <project-folder> [options]
 ```
 
-Use `python3` on macOS and Linux. The first run installs its own environment in `~/.training-video/` (a few
-minutes, once). If anything fails, run `doctor`.
+Use `python3` on macOS and Linux. The first run installs its environment in `~/.training-video/` (a few minutes,
+once). If anything fails, run `doctor`.
 
 | Command | Purpose |
 |---|---|
-| `setup` / `doctor` | install / verify packages, Chromium, Chrome and the voice service |
-| `voices [--locale pt-BR]` | list narration voices for a language |
 | `new <dir> --title T --url U` | create `config.json`, `script.json`, `brief.md` and `assets/` |
-| `explore <dir> --profile P [--url U] [--steps JSON] [--name n]` | screenshot a page plus a list of its elements with **suggested selectors** |
-| `check <dir>` | validate the script: structure, ids, targets, variables, narration, privacy; estimates the length |
-| `record <dir> [--scenes 3,5-7]` | run the screen scenes and build `review/sheet_NN.jpg` and `review/report.md` |
-| `review <dir>` | rebuild the review sheets |
-| `narrate <dir>` | generate the voice clips (cached) |
-| `render <dir> [--draft]` | MP4, SRT and cover image in `out/` (`--draft` is 720p and faster) |
-| `validate <dir>` | **read the final video back**: contact sheets in `validation/`, audio, subtitle and screen checks |
-| `frames <dir> --from S --to S [--step 0.5]` | contact sheet of a time range, for a close look |
+| `voices --locale xx-XX` | list narration voices for a language |
+| `explore <dir> --profile P [--steps JSON]` | screenshots and element lists with **suggested selectors**; steps with `"snap": "name"` capture intermediate screens in the same run |
+| `produce <dir>` | check, record, render and validate in one call, stopping at the first serious problem |
+| `check` / `record [--scenes 3,5-7]` / `render` / `validate` | the same stages one by one, for fixes |
+| `frames <dir> --from S --to S` | dense contact sheet of a time range |
 | `snapshot <file.html> <file.png> [--selector css]` | render an HTML mockup to PNG for an `image` scene |
 | `guide <dir>` | Markdown step-by-step guide with annotated screenshots in `out/guide/` |
-| `produce <dir>` | check, record, render and validate, stopping at the first serious problem |
-| `status <dir>` | where the project stands |
+| `setup`, `doctor`, `review`, `narrate`, `status` | installation, diagnostics and partial stages |
 
 ## Workflow
 
-Follow the stages in order. Each one ends with a **gate**; do not move on until it is met.
+Work fast and economically: every image you read and every long output costs time. Follow the steps in order.
 
-### 1. Brief
-- If `~/.training-video/context.md` exists, read it first. It holds the user's standing rules (test accounts,
-  brand colors, voice, what must never appear on screen).
-- Establish the audience, goal, app and URLs, profiles and logins, test data that may appear, what must be blurred,
-  target length, narration language and deliverables. Ask only what you cannot find out by exploring.
-- Create the project with `new` (default location `training-videos/<yyyymmdd-topic>` under the current directory)
-  and fill in `brief.md` and `config.json` (see `references/config.md`). Pick a voice for the narration language
-  with `voices --locale`.
-- Credentials never go in the script or config: use `{{env:NAME}}` and ask the user to add them to
-  `~/.training-video/.env`.
-- **Gate:** brief filled in, and `explore` of each profile shows the logged-in area.
+### 1. Brief (one round of questions)
+- If `~/.training-video/context.md` exists, read it: it holds the user's standing rules (test accounts, colors,
+  voice, what must never appear).
+- Ask everything you cannot discover in **one** message: test account, what to blur, length, language. Credentials
+  go in `~/.training-video/.env` and are referenced as `{{env:NAME}}`, never written in files.
+- If the system has a login or sensitive data, confirm it is a test, staging or training environment with test data.
+- Create the project with `new` (default `training-videos/<yyyymmdd-topic>`) and set `config.json`: profile, login,
+  voice for the narration language, blur rules (see `references/config.md` only if you need a field you do not know).
 
-### 2. Explore
-- Run `explore` on every screen of the flow. Read **the screenshot** (`explore/NN_*.jpg`) and the `.md` element list.
-- Reach inner screens with `--steps` (same format as script steps).
-- Note stable selectors, modals, loading times, texts that confirm each stage, and personal data on screen.
-- **Gate:** you have seen, in a screenshot, every screen that will appear in the video.
+### 2. Explore (one call per profile)
+- Run a single `explore` per profile that walks the whole flow, with `"snap": "<name>"` on each step that reaches a
+  screen the video will show. Read each screenshot and its element list once.
+- Note selectors, modals, loading texts and personal data to blur.
 
 ### 3. Script
-- Write `script.json` following `references/script.md` and the style in `references/style.md`.
-- Every step has a unique, stable `id` (`a01`, `a02`, `b01`...). Prefer `target.css` with the suggested selector.
-- Run `check` until there are no errors, and deal with the warnings.
-- If the user wants to approve the script first, show a per-scene summary (narration and action) and wait.
-- **Gate:** `check` passes and the estimated length fits the request.
+- Read `references/script.md` the first time you write a script in a session, then write `script.json` in one go,
+  using the suggested selectors and stable step ids (`a01`, `a02`, `b01`...). Narration style is summarised below;
+  `references/style.md` has more.
 
-### 4. Record and review the captures
-- Run `record`, then **read `review/report.md` and every `review/sheet_NN.jpg`** with the Read tool.
-- On each card check that the red outline is on the right element, the "after" image shows the expected result,
-  there is no error page, spinner or unexpected modal, and personal data is blurred.
-- Fix the script and re-record only what is needed with `--scenes`. Scenes of the same profile continue where the
-  previous one stopped, so re-record from the first affected scene of that profile.
-- Changed only narration? No need to record again: captures are tied to step ids.
-- **Gate:** no step `failed` and every card inspected.
+### 4. Produce
+- Run `produce`. It checks the script, records, renders and validates, printing a compact summary.
+- **Capture review:** read only the `review/attention_NN.jpg` sheets it lists (steps that failed or warned). If it
+  lists none, skip this.
+- **Video validation:** read every `validation/sheet_NN.jpg` it lists. Each frame is labelled with time, segment,
+  step id and moment (`action` just before an action, `result` just after, `shown` for everything else). Check that
+  annotations sit on the element the narration mentions, results are visible, no real personal data is readable,
+  no error pages or spinners, and subtitles do not cover the action.
+- Treat the printed issues as hints; the frames are the evidence.
 
-### 5. Render
-- `render --draft` for a quick first look (optional), then `render` for the final 1080p video.
+### 5. Fix only what is wrong
+- Narration or subtitle problem: edit `narration`, then `render` and `validate` (no recording).
+- Screen or target problem: fix the step, `record --scenes N` from the first affected scene of that profile (scenes
+  of one profile share a session), then `render` and `validate`.
+- Validation flags subtitles that are too fast: lower the voice `rate` (for example `"-8%"`) or shorten narration.
+- Re-read only the sheets of the stage you re-ran. Stop when there are no errors and the frames look right.
 
-### 6. Validate the video
-- Run `validate`. Read `validation/report.md` and **every** `validation/sheet_NN.jpg`. Each frame is labelled with
-  its time, segment kind, step id and moment (start, action, result).
-- Work through the checklist in the report (see `references/review.md`). For a suspicious passage run
-  `frames --from --to` and read that sheet.
-- Fix (script, then record or render) and validate again until no errors remain.
-- **Gate:** zero errors in the report, every sheet read, the visual checklist satisfied.
+### 6. Deliver
+- Run `guide` if a written guide was requested, then polish its Markdown.
+- Give the paths in `out/`, the length, what was validated, and anything that could not be shown.
 
-### 7. Guide (if requested)
-- Run `guide`, then read and polish the generated Markdown: tighten wording, add context and tips. It is yours to
-  edit. Convert it to another format only if the user asks.
-
-### 8. Deliver
-- Give the paths in `out/` (MP4, SRT, cover, guide), the length, and what was validated.
-- Say plainly what could not be shown (unavailable screens, clicks turned into "point").
+## Narration and annotations in brief
+- One to three sentences per step, describing what the screen shows in that step; the screen changes near the end
+  of the sentence. Never read URLs, codes or `{{placeholders}}` aloud.
+- Shapes: `circle` for buttons and icons, `box` for fields and areas, `spotlight` for a region, `underline` for
+  text, `arrow` for something small. Labels at most 4 words. `zoom: true` for small details.
+- Start with `intro`, end with `outro`; add a "What you will learn" `slide` for videos over two minutes.
 
 ## Rules that never bend
-- **Privacy:** only test data appears. Anyone else on screen gets a `blur` rule. Verify it on the sheets. See
-  `references/privacy.md`.
+- **Privacy:** only test data appears; anyone else on screen gets a `blur` rule, verified on the frames.
+  See `references/privacy.md`.
 - **Nothing destructive by accident:** clicks that save, send or delete are recorded as "point" unless the step has
-  `"allow": true`. Use it only in a test environment and with the user's agreement.
-- **Narration describes what the screen shows in that step.** If the screen does not show it, change the step,
-  not the words.
+  `"allow": true`, used only in a test environment and with the user's agreement.
 - **Never invent screens, values or results.** If something did not work while exploring, it is not in the video.
-- **Never deliver without reading the sheets.** The automatic score does not replace looking.
+- **Never deliver without looking at the validation sheets.**
 
-## References
-- `references/script.md`: complete `script.json` format (scenes, steps, targets, waits, captures, blur)
-- `references/style.md`: narration, annotations, pacing and structure
-- `references/config.md`: `config.json` (profiles, login, voice, colors, music, blur)
-- `references/review.md`: reading the sheets, the checklist and how to fix each problem
-- `references/privacy.md`: personal data rules
-- `references/troubleshooting.md`: common errors
+## References (read only when needed)
+- `references/script.md`: complete `script.json` format
+- `references/config.md`: `config.json` fields
+- `references/style.md`: narration and annotation style in depth
+- `references/review.md`: what each sign on a sheet means and how to fix it
+- `references/privacy.md`, `references/troubleshooting.md`

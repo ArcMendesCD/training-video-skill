@@ -14,6 +14,7 @@
 | Content inside an iframe | `target: {"css": "...", "frame": "iframe#id"}` |
 | A custom list does not select | `"action": "select"` on the element that opens the list, with `value` set to the exact option text |
 | Silent passage in the video | `validate` names the segment; check that the step has narration and render again |
-| Rendering is slow | expected at 1080p (about two to three times the video length); use `--draft` while iterating |
+| Rendering is slow | rendering runs in parallel when there is free memory; close heavy apps, or use `--draft` (720p) |
+| Low memory while rendering | set `TRAINING_VIDEO_WORKERS=1` to render in a single process (about 0.8 GB) |
 | Different fonts on Linux or macOS | install Segoe UI, Arial or DejaVu; the renderer uses the first one it finds |
 | Corporate proxy | set `HTTPS_PROXY` before `setup` (PyPI and the Playwright CDN) and for the voice service |

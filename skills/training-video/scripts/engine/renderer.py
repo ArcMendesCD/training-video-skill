@@ -3,7 +3,9 @@ import math
 import os
 import re
 import subprocess
+import sys
 from collections import OrderedDict
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -89,7 +91,7 @@ def fade(img, alpha):
 
 
 class ImageCache:
-    def __init__(self, size, n=12):
+    def __init__(self, size, n=6):
         self.size, self.n, self.d = size, n, OrderedDict()
 
     def get(self, path):
@@ -152,28 +154,43 @@ def fit_shape(shape, bbox, W, H):
     return shape
 
 
+_LAYERS = OrderedDict()
+
+
 def draw_annotation(img, bbox, shape, color, p, label="", alpha=1.0, S=1.0):
     """Draw an annotation at progress p (0..1) and opacity alpha over an RGB image; returns a new image."""
     if not bbox or shape in (None, "", "none") or p <= 0 or alpha <= 0:
         return img
-    W, H = img.size
+    key = (img.size, tuple(round(v, 1) for v in bbox), shape, tuple(color), round(p, 3), label, round(alpha, 3), S)
+    if key not in _LAYERS:
+        _LAYERS[key] = _annotation_layers(img.size, bbox, shape, color, p, label, alpha, S)
+        if len(_LAYERS) > 48:
+            _LAYERS.popitem(last=False)
+    mask, layer, origin = _LAYERS[key]
+    out = Image.composite(Image.new("RGB", img.size, (0, 0, 0)), img, mask) if mask else img.copy()
+    if layer:
+        out.paste(layer, origin, layer)
+    return out
+
+
+def _annotation_layers(size, bbox, shape, color, p, label, alpha, S):
+    """The darkening mask (spotlight only) and the stroke layer with its position; cached between frames."""
+    W, H = size
     x, y, w, h = bbox
     cx, cy = x + w / 2, y + h / 2
-    out = img
-
+    mask = None
     if shape == "spotlight":
         mask = Image.new("L", (W, H), int(150 * min(1, p * 1.4) * alpha))
         pad = 12 * S
         ImageDraw.Draw(mask).rounded_rectangle([x - pad, y - pad, x + w + pad, y + h + pad], int(14 * S), fill=0)
         mask = mask.filter(ImageFilter.GaussianBlur(4 * S))
-        out = Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), img, mask)
         shape = "box"
 
     m = int(240 * S)
     rx0, ry0 = max(0, int(x - m)), max(0, int(y - m))
     rx1, ry1 = min(W, int(x + w + m)), min(H, int(y + h + m))
     if rx1 <= rx0 or ry1 <= ry0:
-        return out
+        return mask, None, (0, 0)
     SS = 2  # supersampling for smooth strokes
     layer = Image.new("RGBA", ((rx1 - rx0) * SS, (ry1 - ry0) * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -241,12 +258,10 @@ def draw_annotation(img, bbox, shape, color, p, label="", alpha=1.0, S=1.0):
         ink = (22, 27, 38) if luminance(color) > 0.6 else (255, 255, 255)
         d.text((bx + 14 * S * SS, by + bh / 2), label, font=f, fill=ink + (int(255 * la),), anchor="lm")
 
-    layer = layer.resize((rx1 - rx0, ry1 - ry0), Image.LANCZOS)
+    layer = layer.reduce(SS)
     if alpha < 1:
         layer = fade(layer, alpha)
-    out = out.copy() if out is img else out
-    out.paste(layer, (rx0, ry0), layer)
-    return out
+    return mask, layer, (rx0, ry0)
 
 
 def make_cursor(S):
@@ -748,7 +763,7 @@ class Renderer:
                 a0 = s.start + s.audio_offset
                 self.placements.append((a0, s.audio["path"]))
                 self.cues += [(a0 + a, a0 + b, txt) for a, b, txt in s.audio["cues"]]
-        self.segments, self.meta = segs, meta
+        self.segments, self.meta, self.script = segs, meta, script
         return self.total
 
     def timeline(self):
@@ -789,22 +804,23 @@ class Renderer:
             frame.paste(sp, (int((self.W - sp.size[0]) / 2), int(y)), sp)
         return frame
 
-    def render(self, out_path):
+    def render_range(self, first, last, out_path, threads=0):
+        """Encode segments [first, last) to out_path."""
         W, H = self.W, self.H
         cmd = [FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-               "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "faster", "-crf", "20",
-               "-pix_fmt", "yuv420p", "-tune", "animation", out_path]
+               "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+               "-pix_fmt", "yuv420p", "-tune", "animation"] + (["-threads", str(threads)] if threads else []) + [out_path]
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-        total_frames = sum(s.frames for s in self.segments)
-        done, ci = 0, 0
+        ci = 0
         prev_last = last_key = last_bytes = None
+        if first > 0:
+            prev = self.segments[first - 1]
+            prev_last = prev.render((prev.frames - 1) / FPS)[0]
         try:
-            for s in self.segments:
+            for s in self.segments[first:last]:
                 trans = {"fade": 0.5, "quick": 0.22}.get(s.transition, 0)
                 img = None
                 for i in range(s.frames):
-                    if done % 60 == 0:
-                        self.project.progress("render", done / total_frames)
                     t = i / FPS
                     gt = s.start + t
                     img, key = s.render(t)
@@ -821,7 +837,6 @@ class Renderer:
                         last_bytes = self._overlay(s, img, t, gt, cue).tobytes()
                         last_key = full_key
                     proc.stdin.write(last_bytes)
-                    done += 1
                 prev_last = img
             proc.stdin.close()
             err = proc.stderr.read().decode(errors="replace")
@@ -830,7 +845,89 @@ class Renderer:
         except BaseException:
             proc.kill()
             raise
-        self.project.progress("render", 1)
+
+    def render(self, out_path):
+        """Render the video in parallel parts on every CPU core, then join them without re-encoding."""
+        parts = _split(self.segments, render_workers())
+        self.project.log(f"  {len(parts)} parallel part(s)")
+        if len(parts) == 1:
+            self.render_range(0, len(self.segments), out_path)
+            return
+        base = os.path.splitext(out_path)[0]
+        paths = [f"{base}.part{k:02d}.mp4" for k in range(len(parts))]
+        jobs = [(self.project.dir, self.H, self.subtitles, self.script, a, b, p) for (a, b), p in zip(parts, paths)]
+        try:
+            with ProcessPoolExecutor(len(parts)) as pool:
+                list(pool.map(_render_part, jobs))
+        except Exception as e:
+            if "ffmpeg" in str(e):
+                raise
+            self.project.log(f"Parallel rendering unavailable ({str(e)[:80]}); rendering in one process")
+            self.render_range(0, len(self.segments), out_path)
+            return
+        listing = base + ".parts.txt"
+        with open(listing, "w", encoding="utf-8") as f:
+            f.writelines(f"file '{os.path.abspath(p)}'\n" for p in paths)
+        r = subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing,
+                            "-c", "copy", out_path], capture_output=True, text=True)
+        for p in paths + [listing]:
+            os.remove(p)
+        if r.returncode != 0:
+            raise RuntimeError("ffmpeg could not join the rendered parts: " + r.stderr[-800:])
+
+
+def _available_memory_gb():
+    try:
+        if sys.platform == "win32":
+            import ctypes
+
+            class Status(ctypes.Structure):
+                _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + \
+                           [(n, ctypes.c_ulonglong) for n in ("total", "avail", "pfile", "apfile", "virt", "avirt", "aext")]
+
+            st = Status()
+            st.length = ctypes.sizeof(Status)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st))
+            return st.avail / 2 ** 30
+        page = os.sysconf("SC_PAGE_SIZE")
+        try:
+            return page * os.sysconf("SC_AVPHYS_PAGES") / 2 ** 30
+        except (ValueError, OSError):
+            return page * os.sysconf("SC_PHYS_PAGES") / 2 ** 30 * 0.4  # macOS reports no free-page count
+    except Exception:
+        return 2.0
+
+
+def render_workers():
+    """Parallel render processes, each needing about 0.7 GB at 1080p: limited by free memory, CPU cores and 4.
+
+    TRAINING_VIDEO_WORKERS overrides it (1 disables parallel rendering)."""
+    if os.environ.get("TRAINING_VIDEO_WORKERS", "").isdigit():
+        return max(1, int(os.environ["TRAINING_VIDEO_WORKERS"]))
+    return max(1, min((os.cpu_count() or 2) - 1, 4, int((_available_memory_gb() - 0.5) / 0.7)))
+
+
+def _split(segments, n):
+    """Split segment indexes into up to n consecutive ranges with similar frame counts."""
+    total = sum(s.frames for s in segments)
+    ranges, start, acc = [], 0, 0
+    for i, s in enumerate(segments):
+        acc += s.frames
+        if acc >= total * (len(ranges) + 1) / n and i + 1 < len(segments):
+            ranges.append((start, i + 1))
+            start = i + 1
+    ranges.append((start, len(segments)))
+    return ranges
+
+
+def _render_part(job):
+    from .common import Project
+
+    project_dir, height, subtitles, script, first, last, path = job
+    R = Renderer(Project(project_dir), height, subtitles)
+    R.build(script)
+    R.render_range(first, last, path, threads=2)
+    return path
 
 
 def annotated_still(R, step, out_path):

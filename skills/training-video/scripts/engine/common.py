@@ -45,7 +45,6 @@ class Project:
             raise SystemExit(f"Project folder not found: {self.dir}")
         self.cfg = load_config(self.dir)
         self.vars = {}
-        self._progress = {}
 
     def log(self, msg):
         line = f"[{datetime.datetime.now():%H:%M:%S}] {msg}"
@@ -53,14 +52,12 @@ class Project:
         with open(os.path.join(self.dir, "log.txt"), "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
-    def progress(self, stage, frac):
-        pct = int(frac * 100) // 10 * 10
-        if pct != self._progress.get(stage):
-            self._progress[stage] = pct
-            print(f"  {stage}: {pct}%", flush=True)
-
     def path(self, *parts):
         return os.path.join(self.dir, *parts)
+
+    def short(self, p):
+        """Path relative to the project folder, for compact output."""
+        return os.path.relpath(p, self.dir).replace("\\", "/")
 
     def rel(self, p):
         """Resolve a path from the script or config relative to the project folder."""
