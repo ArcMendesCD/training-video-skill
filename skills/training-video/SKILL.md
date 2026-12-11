@@ -51,6 +51,7 @@ Work fast and economically: every image you read and every long output costs tim
 - Run a single `explore` per profile that walks the whole flow, with `"snap": "<name>"` on each step that reaches a
   screen the video will show. Read each screenshot and its element list once.
 - Note selectors, modals, loading texts and personal data to blur.
+- `explore` also prints the app's detected theme; slides follow it. Keep it unless the user asks for other colors.
 
 ### 3. Script
 - Read `references/script.md` the first time you write a script in a session, then write `script.json` in one go,

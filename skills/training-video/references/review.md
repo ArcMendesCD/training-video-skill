@@ -42,7 +42,8 @@ overlapping, black frames, blank pages, clicks with no visible change, and steps
 - [ ] Every click's "result" frame shows the expected outcome.
 - [ ] Subtitles are readable and never cover the highlighted element (the renderer moves them to the top when the
       focus is at the bottom).
-- [ ] Slides and image cards have correct text with nothing cut off; mockups use test data.
+- [ ] Slides and image cards have correct text with nothing cut off, readable against their colors; mockups use
+      test data.
 - [ ] Intro and outro match what the video actually shows.
 - [ ] Pacing: no step lingers too long on one screen and there are no abrupt cuts.
 

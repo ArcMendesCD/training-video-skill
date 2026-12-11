@@ -168,6 +168,7 @@ def cmd_explore(a):
     from playwright.sync_api import sync_playwright
 
     from engine import browser as B
+    from engine import theme
     from engine.common import fill_vars
     from engine.session import Sessions, apply_privacy, locate, privacy_rules, run_waits, save_elements, shot
 
@@ -176,6 +177,7 @@ def cmd_explore(a):
     os.makedirs(out, exist_ok=True)
     rules = privacy_rules(project.cfg)
     saved = []
+    found = {}
 
     def capture(page, label):
         n = len([f for f in os.listdir(out) if f.endswith(".md")]) + 1
@@ -186,6 +188,10 @@ def cmd_explore(a):
             page.screenshot(path=os.path.join(out, name + "_full.jpg"), full_page=True, type="jpeg", quality=70)
         els = save_elements(page, os.path.join(out, name + ".md"))
         saved.append(f"  explore/{name}.jpg + .md ({len(els)} elements)")
+        found["theme"] = theme.record(project, a.profile, page)
+        logo = theme.save_logo(project, page)
+        if logo:
+            saved.append(f"  {project.short(logo)} (logo found in the app's header)")
 
     steps = []
     if a.steps:
@@ -238,6 +244,8 @@ def cmd_explore(a):
         finally:
             sessions.close()
     print("Saved:\n" + "\n".join(saved))
+    if theme.uses_theme(project.cfg):
+        print(theme.describe(found.get("theme")))
 
 
 def cmd_check(a):
@@ -319,6 +327,7 @@ def _music(project):
 
 
 def cmd_render(a):
+    from engine import theme
     from engine.audio import assemble_narration, mix_final, write_srt
     from engine.common import read_json, write_json
     from engine.recorder import attach
@@ -345,6 +354,10 @@ def cmd_render(a):
             if item.get("narration") and (item is not scene or scene.get("type") != "screen"):
                 item["_audio"] = clips.get(item["narration"])
     height = _height(project, a.draft)
+    colors, _ = theme.resolve(project)
+    project.log(f"Colors: brand {colors['brand']}, annotation {colors['annotation']}, panel {colors['panel']}")
+    if theme.contrast(theme.rgb(colors["title_text"]), theme.rgb(colors["brand"])) < 3:
+        project.log(f"WARNING title_text {colors['title_text']} is hard to read on brand {colors['brand']}")
     R = Renderer(project, height)
     scale = rec.get("scale") or 1.5
     if abs(scale - height / 720) > 1e-6:

@@ -63,7 +63,8 @@ Inside the video:
   moves the cursor to the option and picks it. Custom lists (select2, MUI, comboboxes) work too.
 - **PDFs on screen.** Chromium's PDF viewer cannot be captured, so the skill renders the first page of the
   opened PDF and shows it over the application.
-- **Title, bullet and image slides** in your brand colors, with your logo and an optional watermark.
+- **Title, bullet and image slides** that follow the recorded app's own colors, background and font, or your
+  brand colors when you set them, with your logo and an optional watermark.
 - **Narration** in more than 300 neural voices across dozens of languages, at no cost and with no API key.
 - **Subtitles** burned into the video and exported as SRT, moved to the top of the frame when the action is at
   the bottom.
@@ -297,6 +298,7 @@ training-videos/20261211-booking/
   script.json         scenes and steps
   assets/             logo, mockups, images
   explore/            screenshots and element lists from exploration
+  theme.json          the app's colors and font, read during exploration
   capture/            raw screenshots of every step
   review/             review sheets and report after recording
   validation/         frames, sheets and report read back from the final video
@@ -340,7 +342,8 @@ and the narration and annotation style guide is in
 
 ## Configuration
 
-`config.json` sets the look and behavior of a project: resolution, pace, brand colors, logo and watermark,
+`config.json` sets the look and behavior of a project: resolution, pace, colors (by default taken from the app
+being recorded), logo and watermark,
 music, voice, browser locale, test data, blur and hide rules, and one or more **profiles**. Each profile is a
 separate browser session (for example "Patient" and "Administrator"), with an optional off-camera login and saved
 cookies so you do not log in on every recording.

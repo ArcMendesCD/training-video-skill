@@ -10,6 +10,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from . import theme
 from .audio import FFMPEG
 
 FPS = 30
@@ -24,14 +25,54 @@ _FONT_FILES = {
 }
 _FONT_DIRS = ["", os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts"), "/System/Library/Fonts/Supplemental",
               "/Library/Fonts", "/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu-sans-fonts"]
+_USER_FONT_DIRS = [os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows", "Fonts"),
+                   os.path.expanduser("~/Library/Fonts"), os.path.expanduser("~/.local/share/fonts"),
+                   "/usr/share/fonts/truetype"]
 _font_cache = {}
+_app_fonts = {}
+
+
+def _find_font_files(family):
+    """Regular, semibold and bold files of an installed font family, or None when one of them is missing."""
+    fam = re.sub(r"[^a-z0-9]", "", family.lower())
+    if not fam:
+        return None
+    found = {}
+    for base in _FONT_DIRS[1:] + _USER_FONT_DIRS:
+        if not os.path.isdir(base):
+            continue
+        for name in os.listdir(base):
+            stem, ext = os.path.splitext(name)
+            if ext.lower() not in (".ttf", ".otf"):
+                continue
+            s = re.sub(r"[^a-z0-9]", "", stem.lower())
+            if not s.startswith(fam) or "italic" in s or "oblique" in s:
+                continue
+            rest = s[len(fam):]
+            weight = {"": "regular", "regular": "regular", "semibold": "semibold", "demibold": "semibold",
+                      "sb": "semibold", "bold": "bold", "bd": "bold", "b": "bold"}.get(rest)
+            if weight and weight not in found:
+                found[weight] = os.path.join(base, name)
+    if "regular" not in found or "bold" not in found:
+        return None
+    found.setdefault("semibold", found["bold"])
+    return found
+
+
+def use_fonts(families):
+    """Draw slide text in the app's font when it is installed on this machine."""
+    files = next((f for f in (_find_font_files(x) for x in families) if f), None)
+    if files != _app_fonts.get("files"):
+        _app_fonts["files"] = files
+        _font_cache.clear()
 
 
 def font(size, weight="regular"):
     key = (int(size), weight)
     if key not in _font_cache:
         f = None
-        for name in _FONT_FILES[weight]:
+        app = (_app_fonts.get("files") or {}).get(weight)
+        for name in ([app] if app else []) + _FONT_FILES[weight]:
             for base in _FONT_DIRS:
                 try:
                     f = ImageFont.truetype(os.path.join(base, name) if base else name, int(size))
@@ -593,7 +634,8 @@ def load_logo(path):
 class Renderer:
     def __init__(self, project, height, subtitles=None):
         cfg = project.cfg
-        colors = cfg.get("colors") or {}
+        colors, fonts = theme.resolve(project)
+        use_fonts(fonts)
         self.project = project
         self.H = height
         self.W = 1280 * height // 720
@@ -610,7 +652,9 @@ class Renderer:
         self.subtitles = cfg.get("subtitles", True) if subtitles is None else subtitles
         # slide accent: brand color, or a readable fallback when it disappears on the panel color
         self.accent = self.brand
-        for candidate in (self.brand, self.title_text, self.dark_text):
+        tint = (255, 255, 255) if dark else (0, 0, 0)
+        shade = tuple(int(b + (t - b) * 0.4) for b, t in zip(self.brand, tint))
+        for candidate in (self.brand, shade, self.title_text, self.dark_text):
             if abs(luminance(candidate) - luminance(self.panel)) > 0.18:
                 self.accent = candidate
                 break
@@ -621,7 +665,7 @@ class Renderer:
         self.logo_img = self.wm_sprite = self.corner_sprite = None
         self.logo_pos = cfg.get("logo_position") if cfg.get("logo_position") in CORNERS else "bottom-right"
         self.watermark = cfg.get("watermark", True)
-        logo = project.rel(cfg.get("logo"))
+        logo = project.path("assets", "logo_auto.png") if cfg.get("logo") == "auto" else project.rel(cfg.get("logo"))
         if logo and os.path.exists(logo):
             try:
                 self.logo_img = load_logo(logo)

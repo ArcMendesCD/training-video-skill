@@ -9,8 +9,7 @@ Created by `new`. Omitted fields use the defaults shown here.
   "pace": "normal",
   "subtitles": true,
   "locale": "en-US",
-  "colors": {"brand": "#1E3A7A", "secondary": "#0FA596", "annotation": "#FF4D4F",
-             "panel": "#EEF2F8", "title_text": "#FFFFFF"},
+  "colors": "auto",
   "logo": "assets/logo.png",
   "logo_position": "bottom-right",
   "logo_opacity": 0.6,
@@ -45,9 +44,18 @@ Created by `new`. Omitted fields use the defaults shown here.
 - `resolution`: 1080 (default) or 720. Captures are taken at the matching scale.
 - `pace`: `normal` or `fast` (shorter holds and transitions).
 - `locale`: browser language and region, which affects date formats and translated pages.
-- `colors`: `brand` (title background, section chip), `secondary` (gradient), `annotation` (circles, boxes,
-  arrows), `panel` (slide and image backgrounds), `title_text`.
+- `colors`: `"auto"` (default) uses the app's own look: `explore` reads its main color, background (light or dark)
+  and font into `theme.json`, and slides follow them; the annotation color is picked to stand out from the app's
+  main color, and slide text uses the app's font when it is installed locally. When nothing is found, or before the
+  first `explore`, the built-in palette is used. `"default"` always uses the built-in palette. An object sets colors
+  by hand and always wins; keys it leaves out come from the detected theme:
+  `{"brand": "#1E3A7A", "secondary": "#0FA596", "annotation": "#FF4D4F", "panel": "#EEF2F8", "title_text": "#FFFFFF"}`
+  (`brand`: title background and section chip, `secondary`: gradient, `annotation`: circles, boxes and arrows,
+  `panel`: slide and image backgrounds). Setting all five keeps the theme and the app's font out entirely.
 - `logo`: a PNG (transparent or white background). Shown on the intro and outro, on slides and as a watermark.
+  `"auto"` makes `explore` save the logo image from the app's header to `assets/logo_auto.png` (only images marked
+  as a logo or brand; avatars and user photos are skipped). Off by default: check the capture, since it is the
+  app owner's trademark.
   `logo_position`: `top-left`, `top-right`, `bottom-left` or `bottom-right`; the watermark moves to another corner
   when it would cover the highlighted element.
 - `music`: `default` (a soft generated loop, royalty free), a path to an audio file, or `""` for none. The music
