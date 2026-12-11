@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Demo Helpdesk</title>
+<style>
+  body { margin: 0; font-family: Segoe UI, Arial, sans-serif; background: #f4f6fa; color: #1d2433; }
+  header { background: #1e3a7a; color: #fff; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+  header b { font-size: 19px; }
+  header button { background: transparent; color: #fff; border: 1px solid #fff8; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+  main { padding: 24px 28px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; }
+  section { background: #fff; border-radius: 10px; padding: 20px 22px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  h2 { margin-top: 0; font-size: 20px; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 9px 8px; border-bottom: 1px solid #e3e7ef; text-align: left; font-size: 14px; }
+  .tag { padding: 2px 8px; border-radius: 10px; font-size: 12px; background: #eef2f8; }
+  label { display: block; font-weight: 600; margin: 12px 0 5px; }
+  select, textarea, input[type=text] { width: 100%; box-sizing: border-box; padding: 8px; font-size: 14px; font-family: inherit; }
+  textarea { height: 70px; resize: none; }
+  .radios label { display: inline-block; font-weight: 400; margin-right: 16px; }
+  .primary { margin-top: 16px; padding: 10px 18px; font-size: 15px; background: #0fa596; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  #created { display: none; margin-top: 14px; padding: 12px 14px; background: #eaf7f4; border-radius: 8px; }
+</style>
+</head>
+<body>
+<header><b>Demo Helpdesk</b><span>Signed in as <span id="who"></span> &nbsp; <button id="signout">Sign out</button></span></header>
+<main>
+  <section>
+    <h2>Open tickets</h2>
+    <table id="tickets">
+      <tr><th>Ticket</th><th>Requester</th><th>Subject</th><th>Status</th></tr>
+      <tr><td>TK-1041</td><td>Laura Mendes Pereira</td><td>VPN keeps disconnecting</td><td><span class="tag">In progress</span></td></tr>
+      <tr><td>TK-1042</td><td>Robert King</td><td>New monitor request</td><td><span class="tag">Waiting</span></td></tr>
+      <tr><td>TK-1043</td><td>Test User</td><td>Password reset</td><td><span class="tag">Solved</span></td></tr>
+      <tr><td>TK-1044</td><td>Daniela Costa Lima</td><td>Printer on floor 2 offline</td><td><span class="tag">New</span></td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Open a ticket</h2>
+    <label for="category">Category</label>
+    <select id="category">
+      <option value="">Choose a category...</option>
+      <option>Access and passwords</option>
+      <option>Email</option>
+      <option>Hardware</option>
+      <option>Printer</option>
+      <option>Software</option>
+    </select>
+    <label>Priority</label>
+    <div class="radios">
+      <label><input type="radio" name="priority" value="low" checked> Low</label>
+      <label><input type="radio" name="priority" value="normal"> Normal</label>
+      <label><input type="radio" name="priority" value="high" id="high"> High</label>
+    </div>
+    <label for="subject">Subject</label>
+    <input type="text" id="subject" placeholder="Short summary of the problem">
+    <label for="details">Details</label>
+    <textarea id="details" placeholder="What happened? Since when?"></textarea>
+    <button class="primary" id="submit">Submit ticket</button>
+    <div id="created"></div>
+  </section>
+</main>
+<script>
+  const user = localStorage.getItem('helpdesk-user');
+  if (!user) location.href = 'index.html';
+  document.getElementById('who').textContent = user;
+  document.getElementById('signout').onclick = () => { localStorage.removeItem('helpdesk-user'); location.href = 'index.html'; };
+  document.getElementById('submit').onclick = () => {
+    const box = document.getElementById('created');
+    const id = 'TK-' + (1045 + Math.floor(Math.random() * 50));
+    const subject = document.getElementById('subject').value || 'No subject';
+    box.style.display = 'block';
+    box.innerHTML = 'Sending...';
+    setTimeout(() => {
+      box.innerHTML = 'Ticket <b id="ticket-id">' + id + '</b> created. You will get updates by email.';
+      const row = document.getElementById('tickets').insertRow(1);
+      row.innerHTML = '<td>' + id + '</td><td>Test User</td><td>' + subject + '</td><td><span class="tag">New</span></td>';
+      row.style.background = '#fff8e1';
+    }, 900);
+  };
+</script>
+</body>
+</html>

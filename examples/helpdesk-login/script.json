@@ -1,0 +1,57 @@
+{
+ "title": "Signing in and opening a ticket",
+ "subtitle": "Demo Helpdesk for new employees",
+ "scenes": [
+  {"type": "intro", "title": "Opening a support ticket", "subtitle": "Demo Helpdesk",
+   "narration": "Welcome! In this short video you will learn how to sign in to the helpdesk and open a support ticket."},
+  {"type": "slide", "title": "What you will learn",
+   "bullets": ["Sign in with your work account", "Open a ticket with the right category", "Follow your ticket and sign out"],
+   "narration": "First we sign in, then we open a ticket with the right category and priority, and finally we follow it and sign out."},
+  {"type": "screen", "profile": "Employee", "section": "Sign in", "url": "http://127.0.0.1:8766/index.html",
+   "steps": [
+    {"id": "a01", "action": "type", "target": {"css": "#email"}, "value": "{{env:HELPDESK_USER}}",
+     "narration": "On the sign in page, type your work email in the Email field.",
+     "annotate": {"shape": "box", "label": "Work email"}},
+    {"id": "a02", "action": "type", "target": {"css": "#password"}, "value": "{{env:HELPDESK_PASSWORD}}",
+     "narration": "Then type your password. For your security, it appears as dots.",
+     "annotate": {"shape": "box"}},
+    {"id": "a03", "action": "click", "target": {"css": "#signin"}, "after": {"wait_url": "app\\.html", "wait_text": "Open a ticket"},
+     "narration": "Click Sign in to enter the helpdesk.", "annotate": {"shape": "circle"}}
+   ]},
+  {"type": "screen", "profile": "Employee", "section": "Open a ticket",
+   "steps": [
+    {"id": "b01", "action": "point", "target": {"css": "#tickets"},
+     "narration": "On the left you see the open tickets. Other people's names are hidden to protect their privacy.",
+     "annotate": {"shape": "spotlight"}},
+    {"id": "b02", "action": "select", "target": {"css": "#category"}, "value": "Printer",
+     "narration": "To open a new ticket, start by choosing the category that best describes the problem.",
+     "annotate": {"shape": "box"}},
+    {"id": "b03", "action": "check", "target": {"css": "label:has-text(\"Normal\")"},
+     "narration": "Set the priority. Use High only when you cannot work at all.",
+     "annotate": {"shape": "circle"}},
+    {"id": "b04", "action": "type", "target": {"css": "#subject"}, "value": "Printer on floor 3 is jamming",
+     "narration": "In Subject, write a short summary of the problem.", "annotate": {"shape": "box"}},
+    {"id": "b05", "action": "type", "target": {"css": "#details"},
+     "value": "Paper jams on every print since this morning. I already restarted the printer.",
+     "narration": "In Details, explain what happened, since when, and what you already tried.",
+     "annotate": {"shape": "box"}},
+    {"id": "b06", "action": "click", "target": {"css": "#submit"}, "allow": true,
+     "after": {"wait_text": "created"}, "capture": {"name": "ticket", "css": "#ticket-id"},
+     "narration": "Click Submit ticket to send it to the support team.", "annotate": {"shape": "circle"}},
+    {"id": "b07", "action": "point", "target": {"css": "#created"}, "zoom": true,
+     "narration": "The ticket number appears here. Keep it, because the support team will use it in every update.",
+     "annotate": {"shape": "box"}},
+    {"id": "b08", "action": "point", "target": {"css": "#tickets tr:has-text('{{ticket}}')"},
+     "narration": "Your new ticket also shows at the top of the list, marked as New.",
+     "annotate": {"shape": "box"}}
+   ]},
+  {"type": "screen", "profile": "Employee", "section": "Sign out",
+   "steps": [
+    {"id": "c01", "action": "click", "target": {"css": "#signout"}, "after": {"wait_text": "Sign in with your work account"},
+     "narration": "When you finish, click Sign out, especially on a shared computer.",
+     "annotate": {"shape": "circle"}}
+   ]},
+  {"type": "outro", "title": "You're all set", "subtitle": "Demo Helpdesk",
+   "narration": "That's it! You can now sign in, open a ticket and follow it until it is solved. See you next time."}
+ ]
+}

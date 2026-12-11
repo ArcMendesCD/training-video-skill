@@ -1,0 +1,9 @@
+{
+ "title": "Signing in and opening a ticket",
+ "voice": {"name": "en-US-AndrewNeural", "rate": "-8%"},
+ "test_data": ["Test User", "test.user@company.test"],
+ "blur": [{"css": "#tickets td:nth-child(2)", "except": "Test User"}],
+ "profiles": {
+  "Employee": {"url": "http://127.0.0.1:8766/index.html", "keep_session": false}
+ }
+}

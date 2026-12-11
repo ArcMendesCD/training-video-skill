@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets
+.env
+*.env
+
+# Project folders can contain screenshots, logged-in sessions and captured values
+training-videos/
+sessions/
+capture/
+review/
+validation/
+explore/
+recording.json
+*.mp4
+*.wav
+*.srt
+
+# Published example output
+!examples/**/*.mp4
+!examples/**/*.srt

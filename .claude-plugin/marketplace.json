@@ -1,0 +1,21 @@
+{
+  "name": "training-video",
+  "owner": {
+    "name": "Andrei Mendes"
+  },
+  "metadata": {
+    "description": "Claude Code skill for producing narrated training videos of web applications",
+    "version": "2.0.0"
+  },
+  "plugins": [
+    {
+      "name": "training-video",
+      "description": "Narrated training videos of web apps, recorded in a real browser and reviewed frame by frame by Claude",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/training-video"
+      ]
+    }
+  ]
+}

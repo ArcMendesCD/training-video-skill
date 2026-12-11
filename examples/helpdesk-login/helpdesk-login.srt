@@ -1,0 +1,92 @@
+1
+00:00:00,600 --> 00:00:03,658
+Welcome! In this short video you will learn how to sign
+
+2
+00:00:03,658 --> 00:00:06,022
+in to the helpdesk and open a support ticket.
+
+3
+00:00:07,600 --> 00:00:11,316
+First we sign in, then we open a ticket with the right category
+
+4
+00:00:11,316 --> 00:00:14,631
+and priority, and finally we follow it and sign out.
+
+5
+00:00:15,783 --> 00:00:19,123
+On the sign in page, type your work email in the Email field.
+
+6
+00:00:20,183 --> 00:00:21,751
+Then type your password.
+
+7
+00:00:21,751 --> 00:00:24,102
+For your security, it appears as dots.
+
+8
+00:00:24,883 --> 00:00:26,571
+Click Sign in to enter the helpdesk.
+
+9
+00:00:27,383 --> 00:00:29,643
+On the left you see the open tickets.
+
+10
+00:00:29,643 --> 00:00:32,551
+Other people's names are hidden to protect their privacy.
+
+11
+00:00:33,350 --> 00:00:35,855
+To open a new ticket, start by choosing the
+
+12
+00:00:35,855 --> 00:00:38,110
+category that best describes the problem.
+
+13
+00:00:38,917 --> 00:00:40,240
+Set the priority.
+
+14
+00:00:40,240 --> 00:00:42,292
+Use High only when you cannot work at all.
+
+15
+00:00:43,083 --> 00:00:45,659
+In Subject, write a short summary of the problem.
+
+16
+00:00:47,183 --> 00:00:51,941
+In Details, explain what happened, since when, and what you already tried.
+
+17
+00:00:52,817 --> 00:00:55,210
+Click Submit ticket to send it to the support team.
+
+18
+00:00:56,017 --> 00:00:57,790
+The ticket number appears here.
+
+19
+00:00:57,790 --> 00:01:01,214
+Keep it, because the support team will use it in every update.
+
+20
+00:01:02,017 --> 00:01:05,391
+Your new ticket also shows at the top of the list, marked as New.
+
+21
+00:01:06,217 --> 00:01:09,849
+When you finish, click Sign out, especially on a shared computer.
+
+22
+00:01:11,000 --> 00:01:15,967
+That's it! You can now sign in, open a ticket and follow it until it is solved.
+
+23
+00:01:15,967 --> 00:01:16,877
+See you next time.
+

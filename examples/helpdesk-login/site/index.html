@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Demo Helpdesk - Sign in</title>
+<style>
+  body { margin: 0; font-family: Segoe UI, Arial, sans-serif; background: linear-gradient(135deg, #1e3a7a, #0fa596); height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .card { background: #fff; width: 380px; padding: 34px 36px; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  h1 { margin: 0 0 4px; font-size: 24px; color: #1d2433; }
+  p { margin: 0 0 22px; color: #5a6478; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; color: #1d2433; }
+  input { width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 15px; border: 1px solid #c8cfdc; border-radius: 6px; }
+  button { width: 100%; margin-top: 22px; padding: 12px; font-size: 16px; background: #1e3a7a; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  #error { color: #c0392b; margin-top: 12px; min-height: 20px; }
+</style>
+</head>
+<body>
+<form class="card" id="login">
+  <h1>Demo Helpdesk</h1>
+  <p>Sign in with your work account</p>
+  <label for="email">Email</label>
+  <input type="email" id="email" placeholder="name@company.test" autocomplete="off">
+  <label for="password">Password</label>
+  <input type="password" id="password" placeholder="Your password">
+  <button type="submit" id="signin">Sign in</button>
+  <div id="error"></div>
+</form>
+<script>
+  document.getElementById('login').onsubmit = e => {
+    e.preventDefault();
+    const email = document.getElementById('email').value.trim();
+    const pass = document.getElementById('password').value;
+    if (!email || !pass) { document.getElementById('error').textContent = 'Enter your email and password.'; return; }
+    document.getElementById('signin').textContent = 'Signing in...';
+    localStorage.setItem('helpdesk-user', email);
+    setTimeout(() => location.href = 'app.html', 700);
+  };
+</script>
+</body>
+</html>
