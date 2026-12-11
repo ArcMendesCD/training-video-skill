@@ -16,5 +16,6 @@
 | Silent passage in the video | `validate` names the segment; check that the step has narration and render again |
 | Rendering is slow | rendering runs in parallel when there is free memory; close heavy apps, or use `--draft` (720p) |
 | Low memory while rendering | set `TRAINING_VIDEO_WORKERS=1` to render in a single process (about 0.8 GB) |
+| Slides use the wrong colors | set `colors` in the config (see `references/config.md`), or `"default"`; delete `theme.json` and `explore` again to detect them anew |
 | Different fonts on Linux or macOS | install Segoe UI, Arial or DejaVu; the renderer uses the first one it finds |
 | Corporate proxy | set `HTTPS_PROXY` before `setup` (PyPI and the Playwright CDN) and for the voice service |

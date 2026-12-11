@@ -8,19 +8,21 @@ import re
 HOME = os.environ.get("TRAINING_VIDEO_HOME") or os.path.join(os.path.expanduser("~"), ".training-video")
 ENV_FILE = os.path.join(HOME, ".env")
 
+DEFAULT_COLORS = {
+    "brand": "#1E3A7A",
+    "secondary": "#0FA596",
+    "annotation": "#FF4D4F",
+    "panel": "#EEF2F8",
+    "title_text": "#FFFFFF",
+}
+
 DEFAULT_CONFIG = {
     "title": "",
     "resolution": 1080,
     "pace": "normal",
     "subtitles": True,
     "locale": "en-US",
-    "colors": {
-        "brand": "#1E3A7A",
-        "secondary": "#0FA596",
-        "annotation": "#FF4D4F",
-        "panel": "#EEF2F8",
-        "title_text": "#FFFFFF",
-    },
+    "colors": "auto",
     "logo": "",
     "logo_position": "bottom-right",
     "logo_opacity": 0.6,
