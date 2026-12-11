@@ -9,6 +9,13 @@ The skill runs entirely inside Claude Code. There is no other language model beh
 decision, and a small deterministic command-line tool carries those decisions out and reports back with images
 that Claude inspects.
 
+> [!WARNING]
+> **Record in a simulation environment.** For any system that requires a login or handles personal, financial,
+> health or otherwise sensitive data, run the skill only against a test, staging or training environment with
+> test accounts and fictitious records, never against production or real user data. The skill really clicks,
+> types and submits forms, and its screenshots, recordings and captured values are saved to disk. Blur rules and
+> click protection reduce risk but do not replace an isolated environment.
+
 ## Contents
 
 - [What you get](#what-you-get)
@@ -387,6 +394,11 @@ a dense sheet of that range.
 
 The skill was built for regulated environments such as hospitals, where training material must never expose
 real people.
+
+> [!IMPORTANT]
+> The safeguards below are a second line of defense. The first is where you record: for systems with a login or
+> with sensitive data, use a simulation environment (test, staging or training) with test accounts and fictitious
+> records, with no access to real user data.
 
 - **Blur before capture.** Blur rules (by CSS selector, regex or text, with exceptions for test records) are
   applied in the browser before every screenshot, so even the raw captures are clean. Claude verifies the blur on
